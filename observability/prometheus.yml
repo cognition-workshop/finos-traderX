@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'account-service'
+    static_configs:
+      - targets: ['account-service:18088']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+
+  - job_name: 'position-service'
+    static_configs:
+      - targets: ['position-service:18090']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+
+  - job_name: 'trade-service'
+    static_configs:
+      - targets: ['trade-service:18092']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s
+
+  - job_name: 'trade-processor'
+    static_configs:
+      - targets: ['trade-processor:18091']
+    metrics_path: '/actuator/prometheus'
+    scrape_interval: 5s

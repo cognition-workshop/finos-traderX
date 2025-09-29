@@ -5,6 +5,10 @@ import java.util.List;
 import finos.traderx.accountservice.exceptions.ResourceNotFoundException;
 import finos.traderx.accountservice.model.Account;
 import finos.traderx.accountservice.service.AccountService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import javax.annotation.PostConstruct;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -27,27 +31,57 @@ public class AccountController {
 
 	@Autowired
 	AccountService accountService;
+	
+	@Autowired
+	private MeterRegistry meterRegistry;
+	
+	private Counter accountOperationsCounter;
+	private Timer accountQueryTimer;
+	
+	@PostConstruct
+	public void initMetrics() {
+		accountOperationsCounter = Counter.builder("traderx.accounts.operations")
+			.description("Number of account operations performed")
+			.register(meterRegistry);
+		
+		accountQueryTimer = Timer.builder("traderx.accounts.query.time")
+			.description("Time taken to query accounts")
+			.register(meterRegistry);
+	}
 
 	@GetMapping("/{id}")
 	public ResponseEntity<Account> getAccountById(@PathVariable int id) {
-		Account retVal = this.accountService.getAccountById(id);
-		return ResponseEntity.ok(retVal);
+		Timer.Sample sample = Timer.start(meterRegistry);
+		try {
+			Account retVal = this.accountService.getAccountById(id);
+			accountOperationsCounter.increment();
+			return ResponseEntity.ok(retVal);
+		} finally {
+			sample.stop(accountQueryTimer);
+		}
 	}
 
 	@PostMapping("/")
 	public ResponseEntity<Account> createAccount(@RequestBody Account account) {
+		accountOperationsCounter.increment();
 		return ResponseEntity.ok(this.accountService.upsertAccount(account));
 	}
 
 	@PutMapping("/")
 	public ResponseEntity<Account> updateAccount(@RequestBody Account account) {
+		accountOperationsCounter.increment();
 		return ResponseEntity.ok(this.accountService.upsertAccount(account));
 	}
 
 	@GetMapping("/")
 	public ResponseEntity<List<Account>> getAllAccount() {
-		return
-				(ResponseEntity<List<Account>>) ResponseEntity.ok(this.accountService.getAllAccount());
+		Timer.Sample sample = Timer.start(meterRegistry);
+		try {
+			accountOperationsCounter.increment();
+			return (ResponseEntity<List<Account>>) ResponseEntity.ok(this.accountService.getAllAccount());
+		} finally {
+			sample.stop(accountQueryTimer);
+		}
 	}
 
 	@ExceptionHandler(ResourceNotFoundException.class)
