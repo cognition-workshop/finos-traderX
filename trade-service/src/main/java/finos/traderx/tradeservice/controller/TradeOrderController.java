@@ -19,8 +19,12 @@ import finos.traderx.tradeservice.exceptions.ResourceNotFoundException;
 import finos.traderx.tradeservice.model.Account;
 import finos.traderx.tradeservice.model.Security;
 import finos.traderx.tradeservice.model.TradeOrder;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import javax.annotation.PostConstruct;
 
 @CrossOrigin("*")
 @RestController
@@ -32,36 +36,67 @@ public class TradeOrderController {
 	@Autowired
 	private Publisher<TradeOrder> tradePublisher;
 	
+	@Autowired
+	private MeterRegistry meterRegistry;
+	
 	private RestTemplate restTemplate = new RestTemplate();
+	
+	private Counter tradeSubmittedCounter;
+	private Counter tradeValidationFailedCounter;
+	private Timer tradeProcessingTimer;
 
 	@Value("${reference.data.service.url}")
 	private String referenceDataServiceAddress;
 
 	@Value("${account.service.url}")
 	private String accountServiceAddress;
+	
+	@PostConstruct
+	public void initMetrics() {
+		tradeSubmittedCounter = Counter.builder("traderx.trades.submitted")
+			.description("Number of trades successfully submitted")
+			.register(meterRegistry);
+		
+		tradeValidationFailedCounter = Counter.builder("traderx.trades.validation.failed")
+			.description("Number of trades that failed validation")
+			.register(meterRegistry);
+		
+		tradeProcessingTimer = Timer.builder("traderx.trades.processing.time")
+			.description("Time taken to process trade orders")
+			.register(meterRegistry);
+	}
 
 	@Operation(description = "Submit a new trade order")
 	@PostMapping("/")
 	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intendeded trade order") @RequestBody TradeOrder tradeOrder) {
 		log.info("Called createTradeOrder");
 		
-		if (!validateTicker(tradeOrder.getSecurity())) 
-		{
-			throw new ResourceNotFoundException(tradeOrder.getSecurity() + " not found in Reference data service.");
-		}
-		else if(!validateAccount(tradeOrder.getAccountId()))
-		{
-			throw new ResourceNotFoundException(tradeOrder.getAccountId() + " not found in Account service.");
-		}
-		else
-		{
-			try{
-				log.info("Trade is valid. Submitting {}", tradeOrder);
-				tradePublisher.publish("/trades",tradeOrder);
-				return  ResponseEntity.ok(tradeOrder);
-			}  catch (PubSubException e){
-				throw new RuntimeException("Failed to publish trade order", e);
+		Timer.Sample sample = Timer.start(meterRegistry);
+		
+		try {
+			if (!validateTicker(tradeOrder.getSecurity())) 
+			{
+				tradeValidationFailedCounter.increment();
+				throw new ResourceNotFoundException(tradeOrder.getSecurity() + " not found in Reference data service.");
 			}
+			else if(!validateAccount(tradeOrder.getAccountId()))
+			{
+				tradeValidationFailedCounter.increment();
+				throw new ResourceNotFoundException(tradeOrder.getAccountId() + " not found in Account service.");
+			}
+			else
+			{
+				try{
+					log.info("Trade is valid. Submitting {}", tradeOrder);
+					tradePublisher.publish("/trades",tradeOrder);
+					tradeSubmittedCounter.increment();
+					return  ResponseEntity.ok(tradeOrder);
+				}  catch (PubSubException e){
+					throw new RuntimeException("Failed to publish trade order", e);
+				}
+			}
+		} finally {
+			sample.stop(tradeProcessingTimer);
 		}
 	}
 

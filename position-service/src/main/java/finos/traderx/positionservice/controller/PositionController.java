@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import finos.traderx.positionservice.model.Position;
 import finos.traderx.positionservice.service.PositionService;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import javax.annotation.PostConstruct;
 
 @CrossOrigin("*")
 @RestController
@@ -22,17 +26,45 @@ public class PositionController {
 
 	@Autowired
 	PositionService positionService;
- 
+	
+	@Autowired
+	private MeterRegistry meterRegistry;
+	
+	private Counter positionLookupCounter;
+	private Timer positionQueryTimer;
+	
+	@PostConstruct
+	public void initMetrics() {
+		positionLookupCounter = Counter.builder("traderx.positions.lookups")
+			.description("Number of position lookups performed")
+			.register(meterRegistry);
+		
+		positionQueryTimer = Timer.builder("traderx.positions.query.time")
+			.description("Time taken to query positions")
+			.register(meterRegistry);
+	}
 
 	@GetMapping("/{accountId}")
 	public ResponseEntity<List<Position>> getByAccountId(@PathVariable int accountId) {
-		List<Position> retVal = this.positionService.getPositionsByAccountID(accountId);
-		return ResponseEntity.ok(retVal);
+		Timer.Sample sample = Timer.start(meterRegistry);
+		try {
+			List<Position> retVal = this.positionService.getPositionsByAccountID(accountId);
+			positionLookupCounter.increment();
+			return ResponseEntity.ok(retVal);
+		} finally {
+			sample.stop(positionQueryTimer);
+		}
 	}
 
 	@GetMapping("/")
 	public ResponseEntity<List<Position>> getAllPositions() {
-		return ResponseEntity.ok(this.positionService.getAllPositions());
+		Timer.Sample sample = Timer.start(meterRegistry);
+		try {
+			positionLookupCounter.increment();
+			return ResponseEntity.ok(this.positionService.getAllPositions());
+		} finally {
+			sample.stop(positionQueryTimer);
+		}
 	}
 
 
