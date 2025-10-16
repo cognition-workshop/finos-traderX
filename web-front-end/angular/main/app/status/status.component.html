@@ -1,0 +1,64 @@
+<div class="status-page">
+    <div class="status-header">
+        <h1>TraderX Service Status</h1>
+        <div class="status-summary">
+            <div class="overall-status" [ngClass]="getOverallStatus().class">
+                {{ getOverallStatus().status }}
+            </div>
+            <div class="last-checked" *ngIf="lastChecked">
+                Last checked: {{ lastChecked | date:'short' }}
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-primary" (click)="checkAllServices()">
+            Refresh Status
+        </button>
+        <label class="auto-refresh-toggle">
+            <input 
+                type="checkbox" 
+                [checked]="autoRefreshEnabled" 
+                (change)="toggleAutoRefresh()"
+            />
+            Auto-refresh every 30s
+        </label>
+    </div>
+
+    <div class="services-grid">
+        <div class="service-card" *ngFor="let service of services">
+            <div class="service-header">
+                <h3 class="service-name">{{ service.name }}</h3>
+                <span class="status-badge" [ngClass]="getStatusClass(service.status)">
+                    {{ service.status }}
+                </span>
+            </div>
+            <div class="service-details">
+                <div class="detail-row" *ngIf="service.responseTime !== undefined">
+                    <span class="detail-label">Response Time:</span>
+                    <span class="detail-value">{{ service.responseTime }}ms</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Endpoint:</span>
+                    <span class="detail-value endpoint-url">{{ service.url }}</span>
+                </div>
+                <div class="detail-row" *ngIf="service.details">
+                    <span class="detail-label">Details:</span>
+                    <pre class="detail-value">{{ service.details | json }}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-section">
+        <h2>About Service Health Checks</h2>
+        <p>
+            This page monitors the health status of all TraderX backend services. 
+            Health checks are performed by querying each service's <code>/healthcheck</code> endpoint.
+            Services respond with HTTP 200 when healthy and HTTP 503 when experiencing issues.
+        </p>
+        <p>
+            The page automatically refreshes every 30 seconds, or you can manually refresh the status at any time.
+        </p>
+    </div>
+</div>
