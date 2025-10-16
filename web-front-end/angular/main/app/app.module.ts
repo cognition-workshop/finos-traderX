@@ -6,12 +6,13 @@ import { provideHttpClient, withInterceptorsFromDi, withJsonpSupport } from '@an
 import { CommonModule } from '@angular/common';
 import { AgGridModule } from 'ag-grid-angular';
 import { HeaderComponent } from './header/header.component';
+import { FooterComponent } from './footer/footer.component';
 import { AccountsModule } from './accounts/accounts.module';
 import { RouterModule } from '@angular/router';
 import { routes } from './routing';
 import { PageNotFoundComponent } from './page-not-found.component';
 
-@NgModule({ declarations: [AppComponent, HeaderComponent, PageNotFoundComponent],
+@NgModule({ declarations: [AppComponent, HeaderComponent, FooterComponent, PageNotFoundComponent],
     bootstrap: [AppComponent], imports: [BrowserModule,
         CommonModule,
         TradeModule,
