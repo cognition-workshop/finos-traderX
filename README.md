@@ -152,7 +152,21 @@ cd .corp
 
 ## Run locally using Docker & Docker Compose
 
-The easiest way to run up the entire system is using Docker Compose. This should work on your local computer using Docker Desktop / Docker Compose (tested on Mac Silicon) and also in Github Codespaces. 
+The easiest way to run up the entire system is using Docker Compose. This should work on your local computer using Docker Desktop / Docker Compose (tested on Mac Silicon) and also in Github Codespaces.
+
+### Prerequisites
+
+Before running TraderX with Docker Compose, ensure you have:
+- **Docker Desktop** (version 20.10 or later) or **Docker Engine** with Docker Compose plugin
+- At least **8GB of RAM** available for Docker (16GB recommended for optimal performance)
+- At least **10GB of free disk space** for images and containers
+- Ports **8080** and **18082-18094** available on your host machine
+
+To verify Docker is installed and running:
+```bash
+docker --version
+docker compose version
+```
 
 ### Codespaces
 If using Github Codespaces it is recommended you select an 8-core type machine with 32GB RAM to ensure all the components have the required resources to start. 
@@ -162,17 +176,116 @@ To do this
 * Select the Codespace tab then click the three dots '...' and select 'New with options...'.
 * Change the machine type to '8-core' and click 'Create codespace'
 
-As of writing, personal Github accounts receive 120 free core hours per month for using Codespaces, see the most recent details [here](https://docs.github.com/en/billing/managing-billing-for-github-codespaces/about-billing-for-github-codespaces#monthly-included-storage-and-core-hours-for-personal-accounts) 
+As of writing, personal Github accounts receive 120 free core hours per month for using Codespaces, see the most recent details [here](https://docs.github.com/en/billing/managing-billing-for-github-codespaces/about-billing-for-github-codespaces#monthly-included-storage-and-core-hours-for-personal-accounts)
 
-Once you have cloned the repository locally or once your Codespace has started, from the root traderX directory run
-```
+### Quick Start
+
+Once you have cloned the repository locally or once your Codespace has started, from the root traderX directory run:
+
+```bash
+# Start all services (builds images on first run)
 docker compose up
+
+# Or run in detached mode (background)
+docker compose up -d
 ```
-On first run this will build all of the containers from the project specific Dockerfile's and then start them in the correct sequence.
 
-The Docker containers are configured via Docker Compose to connect to a shred virtual network enabling them to communciate whether running on your local computer or via a Codespace.
+On first run this will build all of the containers from the project specific Dockerfiles and then start them in the correct sequence. This initial build process may take 5-10 minutes depending on your internet connection and system resources.
 
-Once everything has started the WebUI will be accessible at http://localhost:8080 (even if using a codespace, the localhost URL will be mapped through from your local browser to the Codespace).
+The Docker containers are configured via Docker Compose to connect to a shared virtual network enabling them to communicate whether running on your local computer or via a Codespace.
+
+### Accessing the Application
+
+Once everything has started, the WebUI will be accessible at:
+- **Main Application**: http://localhost:8080 (via ingress/nginx)
+- **Angular UI (direct)**: http://localhost:18093
+- **React UI (direct)**: http://localhost:18094
+
+Even if using a Codespace, the localhost URL will be mapped through from your local browser to the Codespace.
+
+### Useful Docker Compose Commands
+
+```bash
+# View logs from all services
+docker compose logs -f
+
+# View logs from a specific service
+docker compose logs -f trade-service
+
+# Check status of all containers
+docker compose ps
+
+# Stop all services (containers remain)
+docker compose stop
+
+# Start stopped services
+docker compose start
+
+# Stop and remove all containers
+docker compose down
+
+# Stop, remove containers, and clean up volumes
+docker compose down -v
+
+# Rebuild a specific service
+docker compose build trade-service
+
+# Rebuild and restart a specific service
+docker compose up -d --build trade-service
+
+# View resource usage
+docker stats
+```
+
+### Troubleshooting
+
+**Services fail to start or exit immediately:**
+- Check Docker Desktop has sufficient memory allocated (minimum 8GB, recommended 16GB)
+- Verify ports 8080 and 18082-18094 are not in use: `lsof -i :8080` (Mac/Linux) or `netstat -ano | findstr :8080` (Windows)
+- Review logs for specific service: `docker compose logs <service-name>`
+
+**Application is slow or unresponsive:**
+- Increase Docker memory allocation in Docker Desktop settings
+- Check system resources: `docker stats`
+- Consider running fewer services or using Kubernetes for better resource management
+
+**Images fail to build:**
+- Ensure you have a stable internet connection for downloading dependencies
+- Clear Docker build cache: `docker builder prune`
+- Try building services individually: `docker compose build <service-name>`
+
+**Cannot access the application at localhost:8080:**
+- Wait 1-2 minutes for all services to fully initialize
+- Check if nginx/ingress container is running: `docker compose ps ingress`
+- Verify container health: `docker compose ps`
+- Check ingress logs: `docker compose logs ingress`
+
+**Database connection errors:**
+- Ensure the database service started successfully: `docker compose logs database`
+- Restart database service: `docker compose restart database`
+- Check database is ready: `docker compose exec database sh -c "echo 'SELECT 1' | java -cp /app/database.jar org.h2.tools.Shell -url jdbc:h2:tcp://localhost:18082/traderx -user sa -password sa"`
+
+### Clean Restart
+
+If you encounter persistent issues, try a clean restart:
+
+```bash
+# Stop all services and remove containers, networks, and volumes
+docker compose down -v
+
+# Remove all TraderX images (forces rebuild)
+docker images | grep traderx | awk '{print $3}' | xargs docker rmi -f
+
+# Rebuild and start fresh
+docker compose up --build
+```
+
+### Performance Tips
+
+- Use `docker compose up -d` to run services in the background
+- Monitor resource usage with `docker stats` and allocate memory accordingly
+- On slower machines, start services individually to manage resource consumption
+- Consider pruning unused Docker resources regularly: `docker system prune`
 
 
 ## Run locally using Kubernetes
