@@ -32,7 +32,8 @@ public class AccountUserController {
 
 	private static final Logger logger = LoggerFactory.getLogger(AccountUserController.class);
 
-	private RestTemplate restTemplate = new RestTemplate();
+	@Autowired
+	private RestTemplate restTemplate;
 
 	@Autowired
 	AccountUserService accountUserService;
@@ -72,11 +73,11 @@ public class AccountUserController {
 
 		try {
 			response = this.restTemplate.getForEntity(url, Person.class);
-			logger.info("Validaded person " + response.getBody().toString());
+			logger.info("Validated person " + response.getBody().toString());
 			return true;
 		}
 		catch (HttpClientErrorException ex) {
-			if (ex.getRawStatusCode() == 404) {
+			if (ex.getStatusCode().value() == 404) {
 				logger.info(username + " not found in People service.");
 			}
 			else {
