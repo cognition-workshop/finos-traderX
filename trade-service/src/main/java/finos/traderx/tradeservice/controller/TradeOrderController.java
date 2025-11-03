@@ -21,6 +21,7 @@ import finos.traderx.tradeservice.model.Security;
 import finos.traderx.tradeservice.model.TradeOrder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
 
 @CrossOrigin("*")
 @RestController
@@ -32,7 +33,8 @@ public class TradeOrderController {
 	@Autowired
 	private Publisher<TradeOrder> tradePublisher;
 	
-	private RestTemplate restTemplate = new RestTemplate();
+	@Autowired
+	private RestTemplate restTemplate;
 
 	@Value("${reference.data.service.url}")
 	private String referenceDataServiceAddress;
@@ -42,7 +44,7 @@ public class TradeOrderController {
 
 	@Operation(description = "Submit a new trade order")
 	@PostMapping("/")
-	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intendeded trade order") @RequestBody TradeOrder tradeOrder) {
+	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intendeded trade order") @Valid @RequestBody TradeOrder tradeOrder) {
 		log.info("Called createTradeOrder");
 		
 		if (!validateTicker(tradeOrder.getSecurity())) 
@@ -69,7 +71,7 @@ public class TradeOrderController {
 	{
 		// Move whole method to a sperate class that handles all reference data 
 		// so we can mock it and run without this service up.
-		String url = this.referenceDataServiceAddress + "//stocks/" + ticker;
+		String url = this.referenceDataServiceAddress + "/stocks/" + ticker;
 		ResponseEntity<Security> response = null;
 
 		try {
@@ -78,7 +80,7 @@ public class TradeOrderController {
 			return true;
 		}
 		catch (HttpClientErrorException ex) {
-			if (ex.getRawStatusCode() == 404) {
+			if (ex.getStatusCode().value() == 404) {
 				log.info(ticker + " not found in reference data service.");
 			}
 			else {
@@ -93,7 +95,7 @@ public class TradeOrderController {
 		// Move whole method to a sperate class that handles all accounts 
 		// so we can mock it and run without this service up.
 
-		String url = this.accountServiceAddress + "//account/" + id;
+		String url = this.accountServiceAddress + "/account/" + id;
 		ResponseEntity<Account> response = null;
 
 		try 
@@ -103,7 +105,7 @@ public class TradeOrderController {
 				return true;
 		}
 		catch (HttpClientErrorException ex) {
-			if (ex.getRawStatusCode() == 404) {
+			if (ex.getStatusCode().value() == 404) {
 				log.info("Account" + id + " not found in account service.");				
 			}
 			else {
