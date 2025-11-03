@@ -243,10 +243,7 @@ Launching the tilt.dev local webpage will allow you to monitor the progress by p
 
 Note: if you run `tilt up` and you get an error stating `template engine not found for: up.`. Your OS might be trying to run a ruby library, please check the tilt.dev installation instructions, or you path settings.
 
-
-### Start Tilt.dev
-
-### Local Developement
+### Local Development
 
 With all the services running you can then chose which ones you actively build locally.
 
