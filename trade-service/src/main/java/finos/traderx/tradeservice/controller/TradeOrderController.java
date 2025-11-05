@@ -69,7 +69,7 @@ public class TradeOrderController {
 	{
 		// Move whole method to a sperate class that handles all reference data 
 		// so we can mock it and run without this service up.
-		String url = this.referenceDataServiceAddress + "//stocks/" + ticker;
+		String url = this.referenceDataServiceAddress + "/stocks/" + ticker;
 		ResponseEntity<Security> response = null;
 
 		try {
@@ -93,7 +93,7 @@ public class TradeOrderController {
 		// Move whole method to a sperate class that handles all accounts 
 		// so we can mock it and run without this service up.
 
-		String url = this.accountServiceAddress + "//account/" + id;
+		String url = this.accountServiceAddress + "/account/" + id;
 		ResponseEntity<Account> response = null;
 
 		try 

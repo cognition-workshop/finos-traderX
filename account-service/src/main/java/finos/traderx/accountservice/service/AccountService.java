@@ -26,7 +26,7 @@ public class AccountService {
 	public Account getAccountById(int id) throws ResourceNotFoundException {
 		Optional<Account> account = this.accountRepository.findById(id);
 		if (account.isEmpty()) {
-			throw new ResourceNotFoundException("Account with id " + id + "not found");
+			throw new ResourceNotFoundException("Account with id " + id + " not found");
 		}
 		return account.get();
 	}
