@@ -1,13 +1,9 @@
-import { ColDef, GridApi, GridReadyEvent, Module } from 'ag-grid-community';
 import { Component, OnInit } from '@angular/core';
-import { AgGridModule } from 'ag-grid-angular';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { AccountService } from '../service/account.service';
 import { Account } from '../model/account.model';
 import { debounceTime, map, switchMap } from 'rxjs/operators';
-import { ButtonCellRendererComponent } from './button-renderer.component';
-import { AccountUser, User } from '../model/user.model';
-import { UserService } from '../service/user.service';
+import { AccountUser } from '../model/user.model';
 
 @Component({
     selector: 'app-account',
@@ -15,47 +11,12 @@ import { UserService } from '../service/user.service';
     styleUrls: ['account.component.scss']
 })
 export class AccountComponent implements OnInit {
-    private gridApi!: GridApi;
-
     accounts$: Observable<Account[]>;
     users$: Observable<AccountUser[]>;
     accountBehaviorSubject = new BehaviorSubject(0);
     accountAddAction$ = this.accountBehaviorSubject.asObservable();
     selectedAccount?: Account = undefined;
     accountToBeUpdate?: Account = undefined;
-    columnDefs: ColDef[] = [
-        {
-            field: 'id',
-            flex: 1
-        },
-        {
-            field: 'displayName',
-            flex: 2
-        },
-        {
-            headerName: 'Update',
-            cellRenderer: 'btnCellRenderer',
-            cellRendererParams: {
-                clicked: (account: Account) => this.accountToBeUpdate = account
-            },
-            flex: 1
-        }
-    ];
-
-    columnDefsUser: ColDef[] = [
-        {
-            field: 'accountId',
-            flex: 1
-        },
-        {
-            field: 'username',
-            flex: 1
-        }
-    ];
-
-    frameworkComponents = {
-        btnCellRenderer: ButtonCellRendererComponent
-    };
 
     constructor(private accountService: AccountService) { }
 
@@ -78,16 +39,21 @@ export class AccountComponent implements OnInit {
         this.selectedAccount = account;
     }
 
-    onSelectionChanged() {
-        const selectedRows = this.gridApi.getSelectedRows() as Account[];
-        if(selectedRows.length === 0) { return }
-        this.selectedAccount = selectedRows[0];
-        if(this.selectedAccount) {
-            this.accountBehaviorSubject.next(this.selectedAccount.id);
-        }
+    onRowClick(account: Account) {
+        this.selectedAccount = account;
+        this.accountBehaviorSubject.next(account.id);
     }
 
-    onGridReady(params: GridReadyEvent) {
-        this.gridApi = params.api;
+    onUpdateClick(account: Account, event: Event) {
+        event.stopPropagation();
+        this.accountToBeUpdate = account;
+    }
+
+    trackByAccountId(index: number, account: Account): number {
+        return account.id;
+    }
+
+    trackByUserId(index: number, user: AccountUser): string {
+        return `${user.accountId}-${user.username}`;
     }
 }

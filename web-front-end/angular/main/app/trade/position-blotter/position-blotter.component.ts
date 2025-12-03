@@ -1,4 +1,3 @@
-import { ColDef, GridApi, GridReadyEvent, GetRowIdParams } from 'ag-grid-community';
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { Account } from 'main/app/model/account.model';
 import { Position } from 'main/app/model/trade.model';
@@ -15,22 +14,9 @@ export class PositionBlotterComponent implements OnChanges, OnDestroy {
   @Input() account?: Account;
   positions$: Observable<Position[]>;
   positions: any = [];
-  gridApi: GridApi;
   pendingPosition: any[] = [];
   isPending = true;
   socketUnSubscribeFn: Function;
-
-  columnDefs: ColDef[] = [
-    {
-      field: 'security',
-      headerName: 'SECURITY'
-    },
-    {
-      headerName: 'QUANTITY',
-      field: 'quantity',
-      enableCellChangeFlash: true
-    }
-  ];
 
   constructor(private tradeService: PositionService,
     private tradeFeed: TradeFeedService) { }
@@ -71,33 +57,23 @@ export class PositionBlotterComponent implements OnChanges, OnDestroy {
   }
 
   update(data: any) {
-    const row = this.gridApi.getRowNode(data.security);
-    let positionData;
-    if (row) {
-      positionData = {
-        update: [Object.assign(row.data, { quantity: data.quantity })]
-      };
+    const existingIndex = this.positions.findIndex((p: any) => p.security === data.security);
+    if (existingIndex >= 0) {
+      // Update existing position
+      this.positions[existingIndex] = { ...this.positions[existingIndex], quantity: data.quantity };
     } else {
-      positionData = {
-        add: [{
-          accountid: data.accountid,
-          quantity: data.quantity,
-          security: data.security,
-          updated: data.updated
-        }],
-        addIndex: 0
-      };
+      // Add new position at the beginning
+      this.positions = [{
+        accountid: data.accountid,
+        quantity: data.quantity,
+        security: data.security,
+        updated: data.updated
+      }, ...this.positions];
     }
-    this.gridApi.applyTransaction(positionData);
   }
 
-  onGridReady(params: GridReadyEvent) {
-    console.log('position blotter is ready...');
-    this.gridApi = params.api;
-  }
-
-  getRowId(params: GetRowIdParams<any>):string {
-    return `Position-${params.data.security}`;
+  trackByPositionSecurity(index: number, position: any): string {
+    return position.security || index.toString();
   }
 
   ngOnDestroy() {
