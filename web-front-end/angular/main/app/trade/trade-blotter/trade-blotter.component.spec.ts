@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, tick, fakeAsync } from '@angular/core/testing';
-import { AgGridModule } from 'ag-grid-angular';
+import { CommonModule } from '@angular/common';
 import { TradeBlotterComponent } from './trade-blotter.component';
 import { PositionService } from 'main/app/service/position.service';
 import { MockTradeService, MockTradeFeedService, accounts as dummyAccounts, trades } from 'main/app/test-utils/mocks.service';
@@ -13,7 +13,7 @@ describe('TradeBlotterComponent', () => {
         await TestBed.configureTestingModule({
             declarations: [TradeBlotterComponent],
             imports: [
-                AgGridModule
+                CommonModule
             ],
             providers: [
                 {
@@ -38,11 +38,12 @@ describe('TradeBlotterComponent', () => {
         expect(component).toBeTruthy();
     });
 
-    it('should show given trades columns in the grid', async () => {
-        const columns = fixture.nativeElement.querySelectorAll('.ag-header-cell');
-        const rows = fixture.nativeElement.querySelectorAll('.ag-row');
+    it('should show given trades columns in the table', async () => {
+        const columns = fixture.nativeElement.querySelectorAll('thead th');
+        const rows = fixture.nativeElement.querySelectorAll('tbody tr');
         expect(columns.length).toEqual(4);
-        expect(rows.length).toEqual(0);
+        // One row for "No trades available" message
+        expect(rows.length).toEqual(1);
     });
 
     it('should call getTrades on changes and set trades', fakeAsync(() => {
@@ -50,8 +51,8 @@ describe('TradeBlotterComponent', () => {
         component.ngOnChanges({ account: { currentValue: dummyAccounts[0] } } as any);
         expect(component.trades.length).toEqual(2);
         fixture.detectChanges();
-        tick(100)
-        const rows = fixture.nativeElement.querySelectorAll('.ag-center-cols-container .ag-row');
+        tick(100);
+        const rows = fixture.nativeElement.querySelectorAll('tbody tr');
         expect(rows.length).toEqual(2);
         expect(component.pendingTrades.length).toEqual(0);
     }));
@@ -63,12 +64,11 @@ describe('TradeBlotterComponent', () => {
         component.ngOnChanges({ account: { currentValue: testAccount } } as any);
         expect((component as any).tradeService.getTrades).toHaveBeenCalledWith(testAccount.id);
         expect((component as any).tradeFeed.subscribe).toHaveBeenCalled();
-
     });
 
-    it('getRowId should return id from trade data', () => {
-        const params = { data: trades[0] } as any;
-        expect(component.getRowId(params)).toEqual(trades[0].id);
+    it('trackByTradeId should return id from trade data', () => {
+        const trade = trades[0];
+        expect(component.trackByTradeId(0, trade)).toEqual(trade.id.toString());
     });
 
 });

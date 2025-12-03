@@ -1,6 +1,29 @@
 @import 'bootstrap/dist/css/bootstrap.css';
-@import 'ag-grid-community/styles/ag-grid.css';
-@import 'ag-grid-community/styles/ag-theme-alpine.css';
+
+/* Custom table styles to replace ag-grid */
+.table-responsive {
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+}
+
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.flash-update {
+  animation: flash-highlight 1s ease-out;
+}
+
+@keyframes flash-highlight {
+  0% {
+    background-color: #ffc107;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
 
 .btn-primary {
   background-color: #044fbd;

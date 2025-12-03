@@ -1,4 +1,3 @@
-import { ColDef, GridApi, GridReadyEvent, GetRowIdParams } from 'ag-grid-community';
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { Account } from 'main/app/model/account.model';
 import { PositionService } from 'main/app/service/position.service';
@@ -8,35 +7,16 @@ import { TradeFeedService } from 'main/app/service/trade-feed.service';
 
 @Component({
     selector: 'app-trade-blotter',
-    templateUrl: 'trade-blotter.component.html'
+    templateUrl: 'trade-blotter.component.html',
+    styleUrls: ['trade-blotter.component.scss']
 })
 export class TradeBlotterComponent implements OnChanges, OnDestroy {
     trades$: Observable<Trade[]>;
     @Input() account?: Account;
     trades: Trade[] = [];
-    gridApi: GridApi;
     pendingTrades: Trade[] = [];
     isPending = true;
     socketUnSubscribeFn: Function;
-    columnDefs: ColDef[] = [
-        {
-            headerName: 'SECURITY',
-            field: 'security'
-        },
-        {
-            headerName: 'QUANTITY',
-            field: 'quantity'
-        },
-        {
-            headerName: 'SIDE',
-            field: 'side'
-        },
-        {
-            headerName: 'STATE',
-            field: 'state',
-            enableCellChangeFlash: true
-        }
-    ];
 
     constructor(private tradeFeed: TradeFeedService, private tradeService: PositionService) { }
 
@@ -56,14 +36,8 @@ export class TradeBlotterComponent implements OnChanges, OnDestroy {
         }
     }
 
-    onGridReady(params: GridReadyEvent) {
-        console.log('trade blotter is ready...');
-        this.gridApi = params.api;
-        this.gridApi.sizeColumnsToFit();
-    }
-
-    getRowId(params: GetRowIdParams<any>):string {
-        return  `Trade-${params.data.id}`;
+    trackByTradeId(index: number, trade: Trade): string {
+        return trade.id ? trade.id.toString() : index.toString();
     }
 
     ngOnDestroy() {
@@ -77,28 +51,23 @@ export class TradeBlotterComponent implements OnChanges, OnDestroy {
     }
 
     private update(data: Trade) {
-        const row = this.gridApi.getRowNode(data.id);
-        let tradeData;
-        if (row) {
-            tradeData = {
-                update: [Object.assign(row.data, { state: data.state })]
-            };
+        const existingIndex = this.trades.findIndex(t => t.id === data.id);
+        if (existingIndex >= 0) {
+            // Update existing trade
+            this.trades[existingIndex] = { ...this.trades[existingIndex], state: data.state };
         } else {
-            tradeData = {
-                add: [{
-                    accountid: data.accountid,
-                    created: data.created,
-                    id: data.id,
-                    quantity: data.quantity,
-                    security: data.security,
-                    side: data.side,
-                    state: data.state,
-                    updated: data.updated
-                }],
-                addIndex: 0
-            };
+            // Add new trade at the beginning
+            this.trades = [{
+                accountid: data.accountid,
+                created: data.created,
+                id: data.id,
+                quantity: data.quantity,
+                security: data.security,
+                side: data.side,
+                state: data.state,
+                updated: data.updated
+            }, ...this.trades];
         }
-        this.gridApi.applyTransaction(tradeData);
     }
 
     private updateTrades(data: Trade) {
