@@ -19,7 +19,7 @@ In this project, you can run the database by running a shell in the [database](.
 ./gradlew build
 ./run.sh
 ``` 
-## Running The Position Service`
+## Running The Position Service
 
 A simple application that exposes lists of trades and positions by accountID to bootstrap the blotter. 
 
@@ -45,7 +45,7 @@ gradlew bootRun
 Configuration can be found in `application.properties` and can be overridden with env vars or command line parameters
 
 
-## Simple Testing of Position Service`
+## Simple Testing of Position Service
 
 You can run a mock of this service by installing @stoplight/prism 
 
