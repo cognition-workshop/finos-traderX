@@ -42,7 +42,7 @@ public class TradeOrderController {
 
 	@Operation(description = "Submit a new trade order")
 	@PostMapping("/")
-	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intendeded trade order") @RequestBody TradeOrder tradeOrder) {
+	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intended trade order") @RequestBody TradeOrder tradeOrder) {
 		log.info("Called createTradeOrder");
 		
 		if (!validateTicker(tradeOrder.getSecurity())) 
@@ -67,7 +67,7 @@ public class TradeOrderController {
 
 	private boolean validateTicker(String ticker)
 	{
-		// Move whole method to a sperate class that handles all reference data 
+		// Move whole method to a separate class that handles all reference data 
 		// so we can mock it and run without this service up.
 		String url = this.referenceDataServiceAddress + "//stocks/" + ticker;
 		ResponseEntity<Security> response = null;
@@ -90,7 +90,7 @@ public class TradeOrderController {
 	
 	private boolean validateAccount(Integer id)
 	{
-		// Move whole method to a sperate class that handles all accounts 
+		// Move whole method to a separate class that handles all accounts 
 		// so we can mock it and run without this service up.
 
 		String url = this.accountServiceAddress + "//account/" + id;
@@ -104,7 +104,7 @@ public class TradeOrderController {
 		}
 		catch (HttpClientErrorException ex) {
 			if (ex.getRawStatusCode() == 404) {
-				log.info("Account" + id + " not found in account service.");				
+				log.info("Account " + id + " not found in account service.");				
 			}
 			else {
 				log.error(ex.getMessage());
