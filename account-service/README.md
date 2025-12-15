@@ -17,7 +17,7 @@ In this project, you can run the database by running a shell in the [database](.
 ./gradlew build
 ./run.sh
 ``` 
-## Running The Account Service`
+## Running The Account Service
 
 A simple application that exposes CRUD functionality over accounts
 
@@ -42,8 +42,7 @@ gradlew bootRun
 
 Configuration can be found in `application.properties` and can be overridden with env vars or command line parameters
 
-``` 
-## Simple Testing of Account Service`
+## Simple Testing of Account Service
 
 You can run a mock of this service by installing `@stoplight/prism-cli`
 
