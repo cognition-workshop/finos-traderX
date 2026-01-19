@@ -1,5 +1,5 @@
 import { Box, Button, Modal, } from "@mui/material"
-import { FormEvent, SetStateAction, useCallback, useState } from "react";
+import { FormEvent, useCallback, useState } from "react";
 import { RJSFSchema, } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
 import Form, { IChangeEvent } from '@rjsf/core';
@@ -11,7 +11,7 @@ import { Environment } from '../env';
 export const CreateAccountUser = (
 	{accountId}:ActionButtonsProps
 	) => {
-	const [matchingPeople, setMatchingPeople] = useState<MatchingPeople[]>([]);
+	const [, setMatchingPeople] = useState<MatchingPeople[]>([]);
 	const schema: RJSFSchema = {
 		title: 'Create/Update Account Users',
 		type: 'object',

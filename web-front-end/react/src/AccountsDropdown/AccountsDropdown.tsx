@@ -1,10 +1,7 @@
-import { MouseEvent, ReactNode, useEffect, useState } from 'react';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
-import { SelectChangeEvent } from '@mui/material';
-import React from 'react';
 import { GetAccounts } from '../hooks';
 import { AccountData, AccountsDropdownProps } from './types';
 
