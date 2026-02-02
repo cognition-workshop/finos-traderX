@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,10 +22,18 @@ import finos.traderx.tradeservice.model.Security;
 import finos.traderx.tradeservice.model.TradeOrder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 @CrossOrigin("*")
 @RestController
+@Validated
 @RequestMapping(value="/trade", produces = "application/json")
+@Tag(name = "Trade Order Management", description = "APIs for submitting and managing trade orders")
 public class TradeOrderController {
 
 	private static final Logger log = LoggerFactory.getLogger(TradeOrderController.class);
@@ -40,9 +49,24 @@ public class TradeOrderController {
 	@Value("${account.service.url}")
 	private String accountServiceAddress;
 
-	@Operation(description = "Submit a new trade order")
+	@Operation(
+		summary = "Submit a new trade order",
+		description = "Submits a new trade order for processing. Validates the security ticker against the Reference Data service and the account ID against the Account service before publishing the trade to the trade feed."
+	)
+	@ApiResponses(value = {
+		@ApiResponse(responseCode = "200", description = "Trade order submitted successfully",
+			content = @Content(mediaType = "application/json", schema = @Schema(implementation = TradeOrder.class))),
+		@ApiResponse(responseCode = "400", description = "Invalid trade order data provided",
+			content = @Content(mediaType = "application/json")),
+		@ApiResponse(responseCode = "404", description = "Security ticker or account not found",
+			content = @Content(mediaType = "application/json")),
+		@ApiResponse(responseCode = "500", description = "Internal server error or failed to publish trade",
+			content = @Content(mediaType = "application/json"))
+	})
 	@PostMapping("/")
-	public ResponseEntity<TradeOrder> createTradeOrder(@Parameter(description = "the intendeded trade order") @RequestBody TradeOrder tradeOrder) {
+	public ResponseEntity<TradeOrder> createTradeOrder(
+			@Parameter(description = "The trade order to submit, including account ID, security ticker, side (Buy/Sell), and quantity", required = true)
+			@Valid @RequestBody TradeOrder tradeOrder) {
 		log.info("Called createTradeOrder");
 		
 		if (!validateTicker(tradeOrder.getSecurity())) 
@@ -67,9 +91,7 @@ public class TradeOrderController {
 
 	private boolean validateTicker(String ticker)
 	{
-		// Move whole method to a sperate class that handles all reference data 
-		// so we can mock it and run without this service up.
-		String url = this.referenceDataServiceAddress + "//stocks/" + ticker;
+		String url = this.referenceDataServiceAddress + "/stocks/" + ticker;
 		ResponseEntity<Security> response = null;
 
 		try {
@@ -78,7 +100,7 @@ public class TradeOrderController {
 			return true;
 		}
 		catch (HttpClientErrorException ex) {
-			if (ex.getRawStatusCode() == 404) {
+			if (ex.getStatusCode().value() == 404) {
 				log.info(ticker + " not found in reference data service.");
 			}
 			else {
@@ -90,10 +112,7 @@ public class TradeOrderController {
 	
 	private boolean validateAccount(Integer id)
 	{
-		// Move whole method to a sperate class that handles all accounts 
-		// so we can mock it and run without this service up.
-
-		String url = this.accountServiceAddress + "//account/" + id;
+		String url = this.accountServiceAddress + "/account/" + id;
 		ResponseEntity<Account> response = null;
 
 		try 
@@ -103,8 +122,8 @@ public class TradeOrderController {
 				return true;
 		}
 		catch (HttpClientErrorException ex) {
-			if (ex.getRawStatusCode() == 404) {
-				log.info("Account" + id + " not found in account service.");				
+			if (ex.getStatusCode().value() == 404) {
+				log.info("Account " + id + " not found in account service.");				
 			}
 			else {
 				log.error(ex.getMessage());
