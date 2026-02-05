@@ -39,7 +39,7 @@ http://localhost:18092/swagger-ui.html
 
 
 
-## Simple Testing of Trade Service`
+## Simple Testing of Trade Service
 
 You can run a mock of this service by installing @stoplight/prism.
 

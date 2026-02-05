@@ -69,9 +69,9 @@ The [CSV of S&P 500 companies](./data/s-and-p-500-companies.csv) was populated b
 
 
 
-## Simple Testing of Reference Data Service`
+## Simple Testing of Reference Data Service
 
-Obviously this is a lightweight nodeJS service, which you can run, but if you prefer, you can also run a mock of this service by installing `@stoplight/prism-cli`.
+This is a lightweight Node.js service which you can run directly, but if you prefer, you can also run a mock of this service by installing `@stoplight/prism-cli`.
 
 The OpenAPI spec is generated at runtime. Refresh `openapi.json` with `scripts/generate-openapi.sh`.
 
