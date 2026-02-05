@@ -7,7 +7,7 @@
 The people service is used for managing users in the system, and associating them with accounts.
 
  * Returns information about a person by logonId or employeeId
- * Returns the list of persons whose logonId or fullName containes the search text
+ * Returns the list of persons whose logonId or fullName contains the search text
  * Returns if the logonId or employeeId can be associated to a valid person
 
 Default Port is 18089.
